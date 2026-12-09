@@ -1,45 +1,46 @@
 #!/usr/bin/env python3
-"""Small Refactor, 214 Files, One Line entry.
+"""Emit a one-line commit message about a surprisingly wide refactor.
 
-Writes exactly one commit-message line to /output/entry.txt and prints it.
-The champion line is held in a named constant below so the emitted text
-has a single source of truth; every run therefore produces identical
-bytes, with no trailing newline added to the file.
+A rename that looked harmless touched 214 files, so the commit note
+leans into the absurdity instead of pretending the change was small.
+This program keeps that note honest and boring in every other respect:
+one fixed sentence, checked for shape, written to /output/entry.txt
+with no trailing newline and identical bytes on every run. It uses
+only the standard library, touches no network, and rolls no dice.
 """
 
-import os
+from pathlib import Path
 
-# Champion text: 97 characters, one line, kept byte-identical across runs.
-CHAMPION_LINE = (
-    "refactor: renamed one variable, 214 files (+214 -213); "
-    "net change: one word, have a great weekend"
+MESSAGE = (
+    "refactor: renamed one apparently load-bearing variable, 214 files; "
+    "213 showed up for moral support, one brought snacks"
 )
-LINE = CHAMPION_LINE
+TARGET = Path("/output/entry.txt")
 
 
-def validate(text: str) -> str:
-    """Assert the brief constraints and return the text unchanged.
+def check_message(text: str) -> None:
+    if not isinstance(text, str):
+        raise TypeError("message must be text")
+    if text != text.strip():
+        raise ValueError("message must not carry leading or trailing space")
+    if "\n" in text or "\r" in text:
+        raise ValueError("message must stay on a single line")
+    if not 1 <= len(text) <= 140:
+        raise ValueError("message length must be between 1 and 140 characters")
+    if not text.isprintable():
+        raise ValueError("message may only contain printable characters")
+    text.encode("utf-8")
 
-    The entry must be a single non-blank line of 1-140 characters
-    with no embedded newline or carriage return.
-    """
-    assert isinstance(text, str), "entry must be a string"
-    assert text.strip(), "entry must not be blank or whitespace-only"
-    assert "\n" not in text and "\r" not in text, (
-        "entry must occupy exactly one line"
-    )
-    assert 1 <= len(text) <= 140, (
-        f"entry length {len(text)} is outside the 1-140 character gate"
-    )
-    return text
+
+def emit(text: str, target: Path = TARGET) -> None:
+    check_message(text)
+    payload = text.encode("utf-8")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(payload)
 
 
 def main() -> None:
-    validate(LINE)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
-        handle.write(LINE)
-    print(LINE)
+    emit(MESSAGE)
 
 
 if __name__ == "__main__":
